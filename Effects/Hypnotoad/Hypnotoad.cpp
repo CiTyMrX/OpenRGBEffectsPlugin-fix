@@ -13,6 +13,7 @@
 
 #include <QImage>
 #include <QPainter>
+#include <QSignalBlocker>
 
 REGISTER_EFFECT(Hypnotoad);
 
@@ -55,6 +56,25 @@ void Hypnotoad::changeEvent(QEvent *event)
 
 void Hypnotoad::SetDynamicStrings()
 {
+    /*-----------------------------------------------------*\
+    | Keep the current selection when the combo boxes are   |
+    | rebuilt. Installing a translator sends LanguageChange |
+    | after the profile is loaded; clearing the combos      |
+    | without restoring their index would silently switch   |
+    | the effect back to Rainbow on every startup           |
+    \*-----------------------------------------------------*/
+    int color_mode_index            = ui->color_mode->currentIndex();
+    int color_rotation_index        = ui->color_rotation_direction->currentIndex();
+    int animation_direction_index   = ui->animation_direction->currentIndex();
+
+    if(color_mode_index < 0)            color_mode_index = color_mode;
+    if(color_rotation_index < 0)        color_rotation_index = color_rotation_direction;
+    if(animation_direction_index < 0)   animation_direction_index = animation_direction;
+
+    QSignalBlocker color_mode_blocker(ui->color_mode);
+    QSignalBlocker color_rotation_blocker(ui->color_rotation_direction);
+    QSignalBlocker animation_direction_blocker(ui->animation_direction);
+
     EffectDetails.EffectName        = tr(UI_Name().c_str()).toStdString();
     EffectDetails.EffectDescription = tr("You wont escape this").toStdString();
     ui->color_mode->clear();
@@ -66,6 +86,10 @@ void Hypnotoad::SetDynamicStrings()
     ui->animation_direction->clear();
     ui->animation_direction->addItems({tr("To the inside"),
                                        tr("To the outside")});
+
+    ui->color_mode->setCurrentIndex(color_mode_index);
+    ui->color_rotation_direction->setCurrentIndex(color_rotation_index);
+    ui->animation_direction->setCurrentIndex(animation_direction_index);
 }
 
 void Hypnotoad::StepEffect(std::vector<ControllerZone*> controller_zones)

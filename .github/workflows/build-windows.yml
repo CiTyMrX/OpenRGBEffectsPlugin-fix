@@ -1,0 +1,50 @@
+name: Build Windows plugin
+
+on:
+  push:
+    branches: [ github-ci ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Configure MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install Qt 6.8.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_msvc2022_64'
+          modules: 'qt5compat'
+          cache: true
+
+      - name: Build plugin
+        shell: cmd
+        run: |
+          qmake OpenRGBEffectsPlugin.pro CONFIG-=debug_and_release CONFIG+=release
+          nmake /NOLOGO
+
+      - name: Collect artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifact | Out-Null
+          Copy-Item release/OpenRGBEffectsPlugin.dll artifact/
+          if (Test-Path OpenRGBEffectsPlugin.json) { Copy-Item OpenRGBEffectsPlugin.json artifact/ }
+          Get-ChildItem artifact | Format-Table Name,Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenRGBEffectsPlugin-win64
+          path: artifact/*
